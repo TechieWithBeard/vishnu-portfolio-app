@@ -71,28 +71,28 @@ export class DynamicPortfolioCanvasComponent {
 
   protected readonly presets: QuickPreset[] = [
     {
-      icon: '🎯',
+      icon: '',
       label: 'Role Fit & Compatibility',
       query:
         "I'm an Engineering Lead looking for a Senior Frontend Architect with Angular, Nx monorepos, TypeScript, Design Systems, Playwright testing, and AI streaming experience.",
       mode: 'submit',
     },
     {
-      icon: '📋',
+      icon: '',
       label: 'Paste Role Requirements',
       query:
         "I'm evaluating for a Lead / Staff Frontend role. Requirements:\n- Angular / React & TypeScript\n- Nx Monorepo & Microfrontends\n- Design Systems & Accessibility\n- AI / LLM Interfaces",
       mode: 'prefill',
     },
     {
-      icon: '📐',
-      label: 'Nx Monorepo & Microfrontends',
+      icon: '',
+      label: 'Nx Monorepo Architecture',
       query: 'Walk me through your Nx monorepo, Native Federation microfrontends, and CI/CD architecture.',
       mode: 'submit',
     },
     {
-      icon: '🤖',
-      label: 'LangGraph & WebMCP Systems',
+      icon: '',
+      label: 'LangGraph & WebMCP',
       query: 'Show me your AI systems, LangGraph routing, RAG interfaces, and WebMCP architecture.',
       mode: 'submit',
     },

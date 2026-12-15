@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
@@ -8,6 +8,7 @@ import { HeaderComponent } from './layout/header.component';
 import { PortfolioChatWrapperComponent } from './ui/portfolio-chat-wrapper.component';
 import { CloudBootHudComponent } from './ui/cloud-boot-hud/cloud-boot-hud.component';
 import { PortfolioApiService } from './services/portfolio-api.service';
+import { PortfolioViewModeService } from './services/portfolio-view-mode.service';
 
 @Component({
   imports: [
@@ -24,7 +25,16 @@ import { PortfolioApiService } from './services/portfolio-api.service';
 export class App implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly apiService = inject(PortfolioApiService);
+  private readonly viewModeService = inject(PortfolioViewModeService);
+
   readonly isChatOpen = signal(false);
+  private readonly currentUrl = signal<string>(this.router.url || '/');
+
+  readonly isMinimalAiView = computed(() => {
+    const clean = this.currentUrl().split('?')[0].split('#')[0];
+    const isHome = clean === '' || clean === '/';
+    return isHome && this.viewModeService.mode() === 'ai';
+  });
 
   private navSub?: Subscription;
   private rafId: number | null = null;
@@ -45,7 +55,12 @@ export class App implements OnInit, OnDestroy {
       this.navSub = this.router.events
         .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
         .subscribe((event) => {
-          this.apiService.fetchForRoute(event.urlAfterRedirects || event.url);
+          const url = event.urlAfterRedirects || event.url;
+          this.currentUrl.set(url);
+          if (this.isMinimalAiView()) {
+            this.isChatOpen.set(false);
+          }
+          this.apiService.fetchForRoute(url);
           setTimeout(() => this.updateLift(), 100);
         });
 

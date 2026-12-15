@@ -2,25 +2,30 @@
 <main class="app-shell" id="main-content" tabindex="-1">
   <router-outlet></router-outlet>
 </main>
-<app-footer></app-footer>
+
+@if (!isMinimalAiView()) {
+  <app-footer></app-footer>
+}
 
 <!-- Cloud Boot Mission Control & Dev Arcade Widget -->
 <app-cloud-boot-hud></app-cloud-boot-hud>
 
-<!-- Floating Cyberpunk AI Cockpit Launcher Button -->
-<button
-  class="floating-ai-cockpit-btn"
-  (click)="toggleChat()"
-  title="Ask Vishnu AI — Federated React 19 Microfrontend in Angular 22 Shell"
-  aria-label="Open AI Agent Cockpit (React 19 Microfrontend)"
->
-  <span class="ai-btn-pulse"></span>
-  <span class="ai-btn-icon">🤖</span>
-  <span class="ai-btn-text">Ask Vishnu AI</span>
-  <span class="ai-btn-react-badge">⚛️ React</span>
-</button>
+@if (!isMinimalAiView()) {
+  <!-- Floating AI Cockpit Launcher Button (Classic Portfolio & sub-routes) -->
+  <button
+    class="floating-ai-cockpit-btn"
+    (click)="toggleChat()"
+    title="Ask Vishnu AI — Federated React 19 Microfrontend in Angular 22 Shell"
+    aria-label="Open AI Agent Cockpit (React 19 Microfrontend)"
+  >
+    <span class="ai-btn-pulse"></span>
+    <span class="ai-btn-icon">🤖</span>
+    <span class="ai-btn-text">Ask Vishnu AI</span>
+    <span class="ai-btn-react-badge">⚛️ React</span>
+  </button>
 
-<!-- Federated React 19 Chat Microfrontend Cockpit -->
-@if (isChatOpen()) {
-  <app-portfolio-chat-wrapper (close)="closeChat()"></app-portfolio-chat-wrapper>
+  <!-- Federated React 19 Chat Microfrontend Cockpit -->
+  @if (isChatOpen()) {
+    <app-portfolio-chat-wrapper (close)="closeChat()"></app-portfolio-chat-wrapper>
+  }
 }
