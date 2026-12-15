@@ -15,7 +15,7 @@ export class SafeResourceUrlPipe implements PipeTransform {
     if (
       trimmed.startsWith('https://') ||
       trimmed.startsWith('http://') ||
-      trimmed.startsWith('/') ||
+      (trimmed.startsWith('/') && !trimmed.startsWith('//')) ||
       trimmed.startsWith('./')
     ) {
       return this.sanitizer.bypassSecurityTrustResourceUrl(trimmed);
@@ -42,7 +42,7 @@ export class SafeUrlPipe implements PipeTransform {
       trimmed.startsWith('http://') ||
       trimmed.startsWith('mailto:') ||
       trimmed.startsWith('tel:') ||
-      trimmed.startsWith('/') ||
+      (trimmed.startsWith('/') && !trimmed.startsWith('//')) ||
       trimmed.startsWith('./')
     ) {
       return this.sanitizer.bypassSecurityTrustUrl(trimmed);

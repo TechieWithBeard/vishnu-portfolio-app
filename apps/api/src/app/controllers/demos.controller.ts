@@ -6,7 +6,9 @@ import {
   Param,
   Post,
   Put,
+  UseGuards,
 } from '@nestjs/common';
+import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { SupabaseService } from '../supabase/supabase.service';
 import { DemoItem } from '../types/portfolio.types';
 
@@ -20,6 +22,7 @@ export class DemosController {
   }
 
   @Post()
+  @UseGuards(AdminAuthGuard)
   async createDemo(
     @Body() body: Omit<DemoItem, 'id'> & { id?: string }
   ): Promise<DemoItem> {
@@ -27,6 +30,7 @@ export class DemosController {
   }
 
   @Put(':id')
+  @UseGuards(AdminAuthGuard)
   async updateDemo(
     @Param('id') id: string,
     @Body() body: Partial<DemoItem>
@@ -35,6 +39,7 @@ export class DemosController {
   }
 
   @Delete(':id')
+  @UseGuards(AdminAuthGuard)
   async deleteDemo(@Param('id') id: string): Promise<{ success: boolean }> {
     const success = await this.supabaseService.deleteDemo(id);
     return { success };

@@ -88,11 +88,43 @@ export function resetDemoData(): void {
   } catch {}
 }
 
+const ADMIN_TOKEN_KEY = 'portfolio_admin_token';
+
+function getAdminToken(): string {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage.getItem(ADMIN_TOKEN_KEY) || '' : '';
+  } catch {
+    return '';
+  }
+}
+
+function setAdminToken(token: string): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(ADMIN_TOKEN_KEY, token.trim());
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearAdminToken(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+  const adminToken = getAdminToken();
   const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(adminToken ? { 'x-admin-token': adminToken } : {}),
       ...options?.headers,
     },
   });
@@ -109,6 +141,9 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 export const AdminApi = {
   isDemoMode,
   resetDemoData,
+  getAdminToken,
+  setAdminToken,
+  clearAdminToken,
 
   // Health
   getHealth: async (): Promise<HealthResponse> => {
@@ -553,12 +588,7 @@ export const AdminApi = {
 
   // Agent Query Telemetry
   getRecentQueries: async (limit = 10): Promise<AgentQueryItem[]> => {
-    try {
-      const res = await fetchJson<{ count: number; queries: AgentQueryItem[] }>(
-        `${API_BASE}/agent/queries?limit=${limit}`
-      );
-      return res.queries || [];
-    } catch {
+    if (isDemoMode()) {
       return [
         {
           id: 'q-sample-1',
@@ -581,6 +611,14 @@ export const AdminApi = {
           createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
         },
       ];
+    }
+    try {
+      const res = await fetchJson<{ count: number; queries: AgentQueryItem[] }>(
+        `${API_BASE}/agent/queries?limit=${limit}`
+      );
+      return res.queries || [];
+    } catch {
+      return [];
     }
   },
 };

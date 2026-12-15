@@ -9,9 +9,18 @@ import {
   Headers,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
+import { createHmac } from 'crypto';
 import { Response } from 'express';
+import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { McpService } from './mcp.service';
+import { DynamicUiService } from './dynamic-ui.service';
+import {
+  sanitizeOllamaUrl,
+  sanitizeOpenAiBaseUrl,
+  sanitizeTargetUrl,
+} from './url-safety';
 import { SupabaseService } from '../supabase/supabase.service';
 
 @Controller()
@@ -20,6 +29,7 @@ export class McpController {
 
   constructor(
     private readonly mcpService: McpService,
+    private readonly dynamicUiService: DynamicUiService,
     private readonly supabaseService: SupabaseService,
   ) {}
 
@@ -35,7 +45,6 @@ export class McpController {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
-    res.setHeader('Access-Control-Allow-Origin', '*');
 
     // Notify client of the message post endpoint
     const postEndpoint = '/mcp/messages';
@@ -164,13 +173,8 @@ export class McpController {
     @Headers('x-session-id') headerSessionId?: string,
     @Req() req?: any,
   ) {
-    const vid = visitorId || headerVisitorId || headerSessionId || 'anonymous';
-    const clientIp =
-      (req?.headers?.['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-      req?.socket?.remoteAddress ||
-      'anon';
-    const ipHash =
-      clientIp !== 'anon' ? Buffer.from(clientIp).toString('base64').substring(0, 16) : undefined;
+    const vid = (visitorId || headerVisitorId || headerSessionId || 'anonymous').slice(0, 64);
+    const ipHash = this.hashClientIp(req);
 
     const quota = await this.supabaseService.getVisitorQuota(vid, ipHash);
     const maxPrompts = 3;
@@ -218,15 +222,14 @@ export class McpController {
       };
     }
 
-    const vid = visitorIdHeader || sessionIdHeader || 'anonymous';
-    const clientIp =
-      (req?.headers?.['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-      req?.socket?.remoteAddress ||
-      'anon';
-    const ipHash =
-      clientIp !== 'anon' ? Buffer.from(clientIp).toString('base64').substring(0, 16) : undefined;
+    const vid = (visitorIdHeader || sessionIdHeader || 'anonymous').slice(0, 64);
+    const ipHash = this.hashClientIp(req);
+    const isProduction =
+      Boolean(process.env['RENDER']) || process.env['NODE_ENV'] === 'production';
 
-    const hasCustomKey = !!(openAiKey?.trim() || hfToken?.trim() || body.provider === 'ollama');
+    const hasCustomKey = Boolean(
+      openAiKey?.trim() || hfToken?.trim() || (!isProduction && body.provider === 'ollama'),
+    );
 
     // 100 character restriction applies ONLY to free tier!
     const maxChars = hasCustomKey ? 1000 : 100;
@@ -281,16 +284,23 @@ export class McpController {
         headers['x-session-id'] = vid;
         headers['x-visitor-id'] = vid;
 
+        const safeTargetUrl = sanitizeTargetUrl(body.target_url);
+        const safeOpenAiBaseUrl = sanitizeOpenAiBaseUrl(
+          body.openai_base_url,
+          Boolean(openAiKey?.trim()),
+        );
+        const safeOllamaUrl = sanitizeOllamaUrl(body.ollama_url);
+
         const response = await fetch(`${mlServiceUrl.replace(/\/$/, '')}/agent/query`, {
           method: 'POST',
           headers,
           body: JSON.stringify({
             question,
-            target_url: body.target_url || 'https://www.techiewithbeard.com',
+            target_url: safeTargetUrl,
             provider: body.provider,
             chat_model: body.chat_model,
-            openai_base_url: body.openai_base_url,
-            ollama_url: body.ollama_url,
+            openai_base_url: safeOpenAiBaseUrl,
+            ollama_url: safeOllamaUrl,
           }),
         });
 
@@ -357,6 +367,7 @@ export class McpController {
    * Path: /api/agent/queries
    */
   @Get('agent/queries')
+  @UseGuards(AdminAuthGuard)
   async getAgentQueries(@Query('limit') limit?: string) {
     const parsedLimit = limit ? Math.min(100, Math.max(1, parseInt(limit, 10))) : 50;
     const queries = await this.supabaseService.getAgentQueries(parsedLimit);
@@ -364,6 +375,39 @@ export class McpController {
       count: queries.length,
       queries,
     };
+  }
+
+  /**
+   * 5c. AI Generative Dynamic Portfolio UI Composer Endpoint
+   * Path: /api/agent/compose-ui
+   * Accepts natural language intent or pasted role requirements (up to 5,000 chars)
+   * and returns a structured, style-aligned dynamic UI layout grounded in Supabase data.
+   */
+  @Post('agent/compose-ui')
+  async composeDynamicUi(
+    @Body() body: { query?: string; question?: string },
+    @Headers('x-openai-key') openAiKey?: string,
+    @Headers('x-visitor-id') visitorIdHeader?: string,
+    @Headers('x-session-id') sessionIdHeader?: string,
+    @Req() req?: any,
+  ) {
+    const query = (body?.query || body?.question || '').trim();
+    const vid = (visitorIdHeader || sessionIdHeader || 'anonymous').slice(0, 64);
+    const ipHash = this.hashClientIp(req);
+
+    return await this.dynamicUiService.composeDynamicPortfolio(query, vid, openAiKey, ipHash);
+  }
+
+  private hashClientIp(req?: any): string | undefined {
+    const clientIp =
+      (req?.headers?.['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req?.socket?.remoteAddress ||
+      'anon';
+    if (clientIp === 'anon') {
+      return undefined;
+    }
+    const salt = process.env['RATE_LIMIT_SALT'] || 'techiewithbeard-portfolio-guard-2026';
+    return createHmac('sha256', salt).update(clientIp).digest('hex').slice(0, 24);
   }
 
   /**

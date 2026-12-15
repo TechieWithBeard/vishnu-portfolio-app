@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Put } from '@nestjs/common';
+import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
+import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { SupabaseService } from '../supabase/supabase.service';
 import { ProfileData } from '../types/portfolio.types';
 
@@ -12,6 +13,7 @@ export class ProfileController {
   }
 
   @Put()
+  @UseGuards(AdminAuthGuard)
   async updateProfile(@Body() body: Partial<ProfileData>): Promise<ProfileData> {
     return this.supabaseService.updateProfile(body);
   }

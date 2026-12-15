@@ -7,7 +7,9 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { SupabaseService } from '../supabase/supabase.service';
 import { ProjectItem } from '../types/portfolio.types';
 
@@ -25,6 +27,7 @@ export class ProjectsController {
   }
 
   @Post()
+  @UseGuards(AdminAuthGuard)
   async createProject(
     @Body() body: Omit<ProjectItem, 'id'> & { id?: string }
   ): Promise<ProjectItem> {
@@ -32,6 +35,7 @@ export class ProjectsController {
   }
 
   @Put(':id')
+  @UseGuards(AdminAuthGuard)
   async updateProject(
     @Param('id') id: string,
     @Body() body: Partial<ProjectItem>
@@ -40,6 +44,7 @@ export class ProjectsController {
   }
 
   @Delete(':id')
+  @UseGuards(AdminAuthGuard)
   async deleteProject(@Param('id') id: string): Promise<{ success: boolean }> {
     const success = await this.supabaseService.deleteProject(id);
     return { success };
