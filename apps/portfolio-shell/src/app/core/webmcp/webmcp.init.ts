@@ -30,9 +30,6 @@ declare global {
     modelContext?: ModelContextApi;
     modelContextTesting?: any;
   }
-  interface Document {
-    modelContext?: ModelContextApi;
-  }
   interface Window {
     agentAPI?: {
       getProfile: () => Promise<any>;
