@@ -26,7 +26,9 @@ import { PortfolioViewModeService } from '../services/portfolio-view-mode.servic
           <span class="brand-mark">VT</span>
           <span class="brand-copy">
             <strong>{{ profile().name }}</strong>
-            <small>{{ profile().alias }} • Senior UI & AI Architect</small>
+            @if (!isMinimalAiHeader()) {
+              <small>{{ profile().alias }} • Senior UI & AI Architect</small>
+            }
           </span>
         </a>
 
