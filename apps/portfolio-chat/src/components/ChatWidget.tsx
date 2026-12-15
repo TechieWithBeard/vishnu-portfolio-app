@@ -573,12 +573,18 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({
                   }}
                 >
                   {m.references.map((ref, idx) => {
-                    const clean = ref.replace('https://www.techiewithbeard.com', '').replace('https://techiewithbeard.com', '') || '/';
+                    const trimmed = (ref || '').trim();
+                    const isSafeHref =
+                      trimmed.startsWith('https://') ||
+                      trimmed.startsWith('http://') ||
+                      (trimmed.startsWith('/') && !trimmed.startsWith('//'));
+                    if (!isSafeHref) return null;
+                    const clean = trimmed.replace('https://www.techiewithbeard.com', '').replace('https://techiewithbeard.com', '') || '/';
                     const label = clean === '/' ? 'Home' : clean.replace(/^\//, '').charAt(0).toUpperCase() + clean.replace(/^\//, '').slice(1);
                     return (
                       <a
                         key={idx}
-                        href={ref}
+                        href={trimmed}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{

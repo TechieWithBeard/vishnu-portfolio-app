@@ -1,3 +1,6 @@
+@if (viewMode() === 'ai') {
+  <app-dynamic-portfolio-canvas></app-dynamic-portfolio-canvas>
+} @else {
 <div class="container">
   <!-- Hero Section -->
   <section class="hero">
@@ -161,3 +164,4 @@
     </div>
   </section>
 </div>
+}

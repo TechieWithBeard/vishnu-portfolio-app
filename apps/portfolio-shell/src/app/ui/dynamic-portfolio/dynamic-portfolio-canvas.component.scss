@@ -1,0 +1,248 @@
+:host { display: block; }
+
+.dynamic-shell { padding-block: var(--space-4) var(--space-16); }
+
+.landing-stage {
+  position: relative;
+  min-block-size: calc(100dvb - 160px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  max-inline-size: 760px;
+  margin-inline: auto;
+  padding-block: var(--space-6);
+}
+
+.landing-ambient {
+  position: absolute;
+  inset-block-start: 6%;
+  inline-size: min(560px, 90%);
+  block-size: 280px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 16%, transparent), color-mix(in srgb, var(--color-ai) 10%, transparent) 45%, transparent 72%);
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.landing-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+
+.landing-portrait {
+  inline-size: 120px;
+  block-size: 120px;
+  margin-block-end: var(--space-3);
+  view-transition-name: vt-portrait;
+}
+
+.landing-title { font-size: clamp(2.1rem, 4.8vw, 3.2rem); font-weight: 800; margin-block-end: 0; line-height: 1.12; }
+.landing-role { font-size: clamp(0.95rem, 1.8vw, 1.1rem); font-weight: 600; color: var(--color-text-primary); margin-block-end: var(--space-1); }
+.landing-prompt-copy { max-inline-size: 56ch; font-size: var(--text-sm); color: var(--color-text-secondary); margin-block-end: 0; }
+
+.landing-search-wrap,
+.intent-form { display: block; inline-size: 100%; view-transition-name: vt-search-shell; }
+
+.input-shell {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-lg);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.input-shell:focus-within { border-color: var(--color-accent); box-shadow: var(--shadow-glow); }
+
+.input-shell textarea,
+.quote-edit-form textarea {
+  inline-size: 100%;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: max(1rem, 1em);
+  line-height: 1.55;
+  resize: vertical;
+  min-block-size: 56px;
+  max-block-size: 240px;
+  outline: none;
+}
+
+.input-shell textarea::placeholder { color: var(--color-text-muted); }
+
+.input-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block-start: var(--space-3);
+  margin-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.helper-hint { font-size: var(--text-xs); color: var(--color-text-muted); }
+.helper-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.input-actions,
+.edit-actions { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+.generate-btn { min-block-size: 44px; }
+
+.preset-group,
+.followup-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.preset-group { justify-content: center; margin-block-start: var(--space-4); }
+
+.landing-footer-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.classic-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0.3rem 0.5rem;
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Fancy Editorial Query Quote Card */
+.query-quote-card {
+  position: relative;
+  padding: var(--space-5) var(--space-6);
+  margin-block-end: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 7%, var(--color-bg-elevated)), color-mix(in srgb, var(--color-ai) 5%, var(--color-bg-elevated)));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
+  border-inline-start: 4px solid var(--color-accent);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+  view-transition-name: vt-search-shell;
+}
+
+.query-quote-card:hover {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-glow);
+}
+
+.quote-top-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-end: var(--space-3);
+}
+
+.quote-persona-row,
+.quote-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+
+.quote-avatar {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--color-border-strong);
+  view-transition-name: vt-portrait;
+}
+
+.quote-edit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  background: var(--color-bg-elevated);
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity var(--transition-fast), background-color var(--transition-fast);
+}
+
+.query-quote-card:hover .quote-edit-pill,
+.query-quote-card:focus-within .quote-edit-pill {
+  opacity: 1;
+  background: var(--color-accent-subtle);
+}
+
+.quote-body {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: clamp(1.05rem, 1.9vw, 1.28rem);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.quote-mark {
+  font-family: Georgia, serif;
+  font-size: 2.1rem;
+  line-height: 0.8;
+  color: var(--color-accent);
+  opacity: 0.65;
+  user-select: none;
+}
+
+.quote-mark.close { align-self: flex-end; }
+.quote-text { flex: 1 1 auto; min-inline-size: 0; white-space: pre-wrap; }
+
+.quote-editor-card { margin-block-end: var(--space-5); border-color: var(--color-accent); box-shadow: var(--shadow-glow); }
+.quote-edit-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.edit-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.edit-label { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-accent); }
+.quote-edit-form textarea { background: var(--color-bg-subtle); padding: var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--color-border); }
+
+.ai-thinking-card { gap: var(--space-4); border-color: color-mix(in srgb, var(--color-ai) 35%, var(--color-border)); }
+.thinking-header { display: flex; align-items: center; gap: var(--space-3); }
+.thinking-pulse { inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--color-ai); box-shadow: 0 0 12px var(--color-ai); }
+.thinking-steps { font-size: var(--text-sm); margin: 0; }
+
+.recent-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-5); }
+.recent-label { font-size: var(--text-xs); color: var(--color-text-muted); }
+.recent-pill {
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-full);
+  padding: 0.25rem 0.7rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.composed-sections { display: flex; flex-direction: column; gap: var(--space-6); }
+.followup-strip { margin-block-start: var(--space-6); gap: var(--space-3); }
+.followup-title { font-size: var(--text-base); margin-block-end: 0; }
+
+@media (max-width: 640px) {
+  .landing-stage { min-block-size: calc(100dvb - 120px); padding-block: var(--space-4); }
+  .landing-portrait { inline-size: 96px; block-size: 96px; }
+  .query-quote-card { padding: var(--space-4); }
+}

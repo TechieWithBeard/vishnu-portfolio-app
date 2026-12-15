@@ -22,6 +22,14 @@ services:
         sync: false
       - key: ML_SERVICE_URL
         value: https://vishnu-portfolio-ml.onrender.com
+      - key: ADMIN_API_TOKEN
+        sync: false
+      - key: RATE_LIMIT_SALT
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DAILY_AI_COMPOSE_CAP
+        value: 120
 
   # 2. Angular 22 Portfolio Shell (Static Site)
   - type: static

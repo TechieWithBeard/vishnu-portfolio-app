@@ -128,6 +128,16 @@ CREATE TABLE IF NOT EXISTS agent_queries (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 11. Dynamic Portfolio UI Semantic Cache (Reduces duplicate LLM token usage)
+CREATE TABLE IF NOT EXISTS dynamic_ui_cache (
+    cache_key TEXT PRIMARY KEY,
+    intent TEXT NOT NULL,
+    payload JSONB NOT NULL,
+    hit_count INTEGER NOT NULL DEFAULT 1,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- ==============================================================================
 -- Row-Level Security (RLS) Configuration
 -- ==============================================================================
@@ -140,6 +150,7 @@ ALTER TABLE demos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE skills ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agent_rate_limits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agent_queries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dynamic_ui_cache ENABLE ROW LEVEL SECURITY;
 
 -- Allow public read access to all portfolio items
 CREATE POLICY "Public profile read" ON profile FOR SELECT USING (true);
@@ -152,6 +163,7 @@ CREATE POLICY "Public read agent_rate_limits" ON agent_rate_limits FOR SELECT US
 CREATE POLICY "Public insert update agent_rate_limits" ON agent_rate_limits FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "Public insert agent_queries" ON agent_queries FOR INSERT WITH CHECK (true);
 CREATE POLICY "Public read agent_queries" ON agent_queries FOR SELECT USING (true);
+CREATE POLICY "Public dynamic_ui_cache rw" ON dynamic_ui_cache FOR ALL USING (true) WITH CHECK (true);
 
 -- Allow full access to service_role / authenticated admin
 CREATE POLICY "Admin profile full" ON profile FOR ALL USING (true) WITH CHECK (true);

@@ -1067,6 +1067,88 @@ export class SupabaseService implements OnModuleInit {
     return updatedCount;
   }
 
+  // ============================================================================
+  // Dynamic UI Budget (Separate quota prefix so chat quota stays independent)
+  // ============================================================================
+  public async getComposeAiQuota(
+    visitorId: string,
+    ipHash?: string,
+  ): Promise<{ promptsUsed: number; lastPromptAt?: string }> {
+    const cleanVid = visitorId && visitorId !== 'anonymous' ? `compose_${visitorId}` : '';
+    const cleanIp = ipHash && ipHash !== 'anon' ? `compose_${ipHash}` : '';
+    const lookupId = cleanVid || (cleanIp ? `compose_anon_${cleanIp}` : 'compose_anonymous');
+
+    const vidQuota = await this.getVisitorQuota(lookupId, cleanIp || undefined);
+    if (!cleanIp) return vidQuota;
+
+    // Anti-spoof: always evaluate the higher count across visitorId and IP hash
+    const ipQuota = await this.getVisitorQuota(`compose_anon_${cleanIp}`, cleanIp);
+    return {
+      promptsUsed: Math.max(vidQuota.promptsUsed || 0, ipQuota.promptsUsed || 0),
+      lastPromptAt: vidQuota.lastPromptAt || ipQuota.lastPromptAt,
+    };
+  }
+
+  public async incrementComposeAiQuota(visitorId: string, ipHash?: string): Promise<number> {
+    const cleanVid = visitorId && visitorId !== 'anonymous' ? `compose_${visitorId}` : '';
+    const cleanIp = ipHash && ipHash !== 'anon' ? `compose_${ipHash}` : '';
+    const primaryId = cleanVid || (cleanIp ? `compose_anon_${cleanIp}` : 'compose_anonymous');
+
+    const count = await this.incrementVisitorQuota(primaryId, cleanIp || undefined);
+    if (cleanVid && cleanIp) {
+      await this.incrementVisitorQuota(`compose_anon_${cleanIp}`, cleanIp);
+    }
+    return count;
+  }
+
+  // ============================================================================
+  // Persistent Dynamic UI Cache (gracefully optional if table is not migrated)
+  // ============================================================================
+  public async getDynamicUiCache(cacheKey: string): Promise<any | null> {
+    if (!this.client) return null;
+    try {
+      const { data, error } = await this.client
+        .from('dynamic_ui_cache')
+        .select('payload, hit_count, updated_at')
+        .eq('cache_key', cacheKey)
+        .maybeSingle();
+
+      if (data && !error && data.payload) {
+        // Non-blocking hit counter increment
+        this.client
+          .from('dynamic_ui_cache')
+          .update({
+            hit_count: (data.hit_count || 1) + 1,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('cache_key', cacheKey)
+          .then(() => undefined, () => undefined);
+        return data.payload;
+      }
+    } catch {
+      // Table may not exist yet in Supabase Cloud; rely on L1 memory cache silently
+    }
+    return null;
+  }
+
+  public async setDynamicUiCache(
+    cacheKey: string,
+    intent: string,
+    payload: any,
+  ): Promise<void> {
+    if (!this.client) return;
+    try {
+      await this.client.from('dynamic_ui_cache').upsert({
+        cache_key: cacheKey,
+        intent,
+        payload,
+        updated_at: new Date().toISOString(),
+      });
+    } catch {
+      // Graceful no-op if dynamic_ui_cache table isn't created yet
+    }
+  }
+
   // ==============================================================================
   // Arcade Leaderboard & High Score Operations (Packet Runner)
   // ==============================================================================

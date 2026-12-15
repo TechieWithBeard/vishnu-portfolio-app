@@ -1,24 +1,34 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PortfolioApiService } from '../../services/portfolio-api.service';
+import { PortfolioViewModeService } from '../../services/portfolio-view-mode.service';
 import { SkeletonLoaderComponent } from '../../ui/skeleton-loader.component';
 import { CodeHeroTypingComponent } from '../../ui/code-hero-typing.component';
 import { AppStackComponent } from '../../ui/app-stack.component';
+import { DynamicPortfolioCanvasComponent } from '../../ui/dynamic-portfolio/dynamic-portfolio-canvas.component';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, SkeletonLoaderComponent, CodeHeroTypingComponent, AppStackComponent],
+  imports: [
+    RouterLink,
+    SkeletonLoaderComponent,
+    CodeHeroTypingComponent,
+    AppStackComponent,
+    DynamicPortfolioCanvasComponent,
+  ],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent implements OnInit {
   private readonly apiService = inject(PortfolioApiService);
+  private readonly viewModeService = inject(PortfolioViewModeService);
 
   ngOnInit(): void {
     this.apiService.fetchProfile();
     this.apiService.fetchSkills();
   }
 
+  protected readonly viewMode = this.viewModeService.mode;
   protected readonly profile = this.apiService.profile;
   protected readonly projects = this.apiService.projects;
   protected readonly skills = this.apiService.skills;

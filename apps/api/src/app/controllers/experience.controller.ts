@@ -6,7 +6,9 @@ import {
   Param,
   Post,
   Put,
+  UseGuards,
 } from '@nestjs/common';
+import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { SupabaseService } from '../supabase/supabase.service';
 import { ExperienceItem } from '../types/portfolio.types';
 
@@ -20,6 +22,7 @@ export class ExperienceController {
   }
 
   @Post()
+  @UseGuards(AdminAuthGuard)
   async createExperience(
     @Body() body: Omit<ExperienceItem, 'id'> & { id?: string }
   ): Promise<ExperienceItem> {
@@ -27,6 +30,7 @@ export class ExperienceController {
   }
 
   @Put(':id')
+  @UseGuards(AdminAuthGuard)
   async updateExperience(
     @Param('id') id: string,
     @Body() body: Partial<ExperienceItem>
@@ -35,6 +39,7 @@ export class ExperienceController {
   }
 
   @Delete(':id')
+  @UseGuards(AdminAuthGuard)
   async deleteExperience(@Param('id') id: string): Promise<{ success: boolean }> {
     const success = await this.supabaseService.deleteExperience(id);
     return { success };

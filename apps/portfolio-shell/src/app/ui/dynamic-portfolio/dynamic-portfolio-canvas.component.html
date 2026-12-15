@@ -1,0 +1,245 @@
+<div class="container dynamic-shell" [class.has-results]="hasResults()">
+  <!-- Screen-reader live announcement -->
+  <div class="visually-hidden" aria-live="polite">
+    @if (isGenerating()) {
+      Composing tailored portfolio view with AI.
+    } @else if (layout(); as activeLayout) {
+      Portfolio view updated: {{ activeLayout.personaLabel }} with {{ activeLayout.sections.length }} sections.
+    }
+  </div>
+
+  @if (!hasResults()) {
+    <!-- CLEAN INITIAL LANDING VIEW -->
+    <section class="landing-stage" aria-labelledby="landing-hero-heading">
+      <div class="landing-ambient" aria-hidden="true"></div>
+
+      <div class="landing-intro">
+        <figure class="profile-portrait landing-portrait">
+          <img
+            src="/profile/vishnu.jpeg"
+            alt="Vishnu Thankappan — Senior Frontend Engineer and UI/AI Architect"
+            width="124"
+            height="124"
+            loading="eager"
+            fetchpriority="high"
+          />
+        </figure>
+
+        <span class="eyebrow">AI-Composed Portfolio &bull; WebMCP Enabled</span>
+        <h1 id="landing-hero-heading" class="landing-title">
+          {{ profile().name }}
+        </h1>
+        <p class="landing-role">
+          {{ profile().title }} &bull; {{ profile().tagline }}
+        </p>
+        <p class="landing-prompt-copy">
+          Tell me who you are and what you're looking for — or paste role requirements to generate a tailored view with a compatibility breakdown.
+        </p>
+      </div>
+
+      <search class="landing-search-wrap">
+        <form class="intent-form" (submit)="onSubmit($event)" novalidate>
+          <label for="portfolio-intent-input" class="visually-hidden">
+            Describe who you are, what you are looking for, or paste role requirements
+          </label>
+          <div class="input-shell">
+            <textarea
+              #intentTextarea
+              id="portfolio-intent-input"
+              name="query"
+              rows="2"
+              maxlength="5000"
+              [value]="draftQuery()"
+              (input)="onQueryInput($event)"
+              (keydown)="onTextareaKeydown($event)"
+              placeholder="e.g., I'm from Apple looking for a Senior Frontend Architect with Angular/React, Design Systems, and AI UI achievements..."
+              aria-describedby="intent-helper-text"
+              enterkeyhint="search"
+            ></textarea>
+            <div class="input-footer">
+              <span id="intent-helper-text" class="helper-hint">
+                Press <kbd>Enter</kbd> to compose &bull; <kbd>Shift+Enter</kbd> for new line
+              </span>
+              <div class="input-actions">
+                @if (draftQuery().trim().length > 0) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="clearDraft()">
+                    Clear
+                  </button>
+                }
+                <button
+                  type="submit"
+                  class="btn btn-primary generate-btn"
+                  [disabled]="isGenerating() || !draftQuery().trim()"
+                >
+                  <span>✨ Compose View</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="preset-group" aria-label="Quick exploration prompts">
+          @for (preset of presets; track preset.label) {
+            <button type="button" class="preset-chip" (click)="applyPreset(preset)">
+              <span>{{ preset.icon }}</span>
+              <span>{{ preset.label }}</span>
+            </button>
+          }
+        </div>
+      </search>
+
+      <div class="landing-footer-switch">
+        <span>Prefer browsing all sections directly?</span>
+        <button type="button" class="classic-link-btn" (click)="onSwitchToClassic()">
+          Switch to Classic Portfolio →
+        </button>
+      </div>
+    </section>
+  } @else {
+    <!-- FANCY EDITORIAL QUERY QUOTE CARD (Hover or Click to Edit) -->
+    @if (!isEditingQuery()) {
+      <div
+        class="query-quote-card"
+        (click)="startInlineEdit()"
+        role="group"
+        aria-label="Submitted query — click to edit"
+      >
+        <div class="quote-top-meta">
+          <div class="quote-persona-row">
+            <img
+              class="quote-avatar"
+              src="/profile/vishnu.jpeg"
+              alt=""
+              width="26"
+              height="26"
+            />
+            @if (layout(); as activeLayout) {
+              <span class="tag tag-accent">✦ {{ activeLayout.personaLabel }}</span>
+              <span class="tag tag-ai" [attr.title]="activeLayout.governance?.guardNote || ''">
+                {{ engineBadge() }}
+              </span>
+            } @else {
+              <span class="tag tag-ai">✦ AI Composing…</span>
+            }
+          </div>
+
+          <div class="quote-actions" (click)="$event.stopPropagation()">
+            <button
+              type="button"
+              class="quote-edit-pill"
+              (click)="startInlineEdit()"
+              aria-label="Edit query"
+            >
+              ✏️ Edit query
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              (click)="onResetToLanding()"
+            >
+              New search
+            </button>
+          </div>
+        </div>
+
+        <blockquote class="quote-body">
+          <span class="quote-mark open" aria-hidden="true">“</span>
+          <span class="quote-text">{{ activeQueryText() }}</span>
+          <span class="quote-mark close" aria-hidden="true">”</span>
+        </blockquote>
+      </div>
+    } @else {
+      <search class="quote-editor-card card">
+        <form class="quote-edit-form" (submit)="onSubmit($event)" novalidate>
+          <div class="edit-header">
+            <label for="portfolio-edit-input" class="edit-label">Edit your prompt or pasted requirements</label>
+            <span class="helper-hint"><kbd>Enter</kbd> to update &bull; <kbd>Esc</kbd> to cancel</span>
+          </div>
+          <textarea
+            #editTextarea
+            id="portfolio-edit-input"
+            name="query"
+            rows="3"
+            maxlength="5000"
+            [value]="draftQuery()"
+            (input)="onQueryInput($event)"
+            (keydown)="onTextareaKeydown($event, true)"
+            placeholder="Update your query or paste new requirements..."
+            enterkeyhint="search"
+          ></textarea>
+          <div class="edit-actions">
+            <button type="button" class="btn btn-ghost btn-sm" (click)="cancelInlineEdit()">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary btn-sm"
+              [disabled]="isGenerating() || !draftQuery().trim()"
+            >
+              ✨ Update View
+            </button>
+          </div>
+        </form>
+      </search>
+    }
+
+    @if (isGenerating()) {
+      <!-- AI Composing Progress State -->
+      <section class="ai-thinking-card card" aria-label="Composing dynamic UI">
+        <div class="thinking-header">
+          <span class="thinking-pulse" aria-hidden="true"></span>
+          <strong>AI Agent is composing your tailored portfolio view…</strong>
+        </div>
+        <ul class="thinking-steps">
+          <li>Understanding visitor context, role focus, and keywords</li>
+          <li>Evaluating verified AVEVA, ACI Logistix &amp; Maistering metrics</li>
+          <li>Scoring requirement alignment and assembling UI blocks</li>
+        </ul>
+      </section>
+    } @else if (layout(); as activeLayout) {
+      @if (recentQueries().length > 1) {
+        <div class="recent-bar">
+          <span class="recent-label">Recent prompts:</span>
+          @for (rq of recentQueries().slice(1, 4); track rq) {
+            <button type="button" class="recent-pill" (click)="runDirectQuery(rq)">
+              “{{ rq.length > 44 ? rq.slice(0, 44) + '…' : rq }}”
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Dynamically Composed UI Sections -->
+      <div class="composed-sections">
+        @for (block of activeLayout.sections; track block.id) {
+          @if (block.type === 'compatibility_chart') {
+            <app-compatibility-chart-block
+              [title]="block.title"
+              [subtitle]="block.subtitle"
+              [data]="block.data"
+            ></app-compatibility-chart-block>
+          } @else {
+            <app-dynamic-sections-block
+              [section]="block"
+              (switchToClassic)="onSwitchToClassic()"
+            ></app-dynamic-sections-block>
+          }
+        }
+      </div>
+
+      <!-- Follow-up Exploration Suggestions -->
+      @if (activeLayout.suggestedFollowUps.length > 0) {
+        <section class="followup-strip card" aria-label="Suggested follow-up views">
+          <h2 class="followup-title">Continue exploring</h2>
+          <div class="followup-chips">
+            @for (suggestion of activeLayout.suggestedFollowUps; track suggestion) {
+              <button type="button" class="preset-chip" (click)="runDirectQuery(suggestion)">
+                <span>↪</span>
+                <span>{{ suggestion }}</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+</div>
