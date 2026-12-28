@@ -445,3 +445,30 @@ INSERT INTO arcade_scores (player_name, score)
 SELECT 'Vishnu (Architect)', 380
 WHERE NOT EXISTS (SELECT 1 FROM arcade_scores);
 
+-- ==============================================================================
+-- 10. Privacy-First Site Visits Analytics (No raw IPs or cookies)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS site_visits (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    path TEXT NOT NULL,
+    referrer_host TEXT DEFAULT 'direct',
+    view_mode TEXT DEFAULT 'ai',
+    device_type TEXT DEFAULT 'desktop',
+    visitor_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_site_visits_created_at ON site_visits (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_site_visits_path ON site_visits (path);
+
+ALTER TABLE site_visits ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies WHERE tablename = 'site_visits' AND policyname = 'Allow service role full site_visits'
+    ) THEN
+        CREATE POLICY "Allow service role full site_visits" ON site_visits FOR ALL USING (true) WITH CHECK (true);
+    END IF;
+END $$;
+
+

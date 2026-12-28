@@ -7,6 +7,7 @@ import {
   SkillCategoryItem,
   HealthResponse,
   AgentQueryItem,
+  SiteVisitSummary,
 } from '../types/admin.types';
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || '/api';
@@ -619,6 +620,43 @@ export const AdminApi = {
       return res.queries || [];
     } catch {
       return [];
+    }
+  },
+
+  // Site Visit Analytics Summary
+  getVisitSummary: async (days = 30): Promise<SiteVisitSummary | null> => {
+    if (isDemoMode()) {
+      return {
+        days,
+        totalVisits: 148,
+        uniqueVisitors: 92,
+        visitsToday: 14,
+        uniqueToday: 11,
+        visitsLast7Days: 63,
+        topPages: [
+          { path: '/', count: 84 },
+          { path: '/demos', count: 31 },
+          { path: '/experience', count: 21 },
+          { path: '/contact', count: 12 },
+        ],
+        topReferrers: [
+          { referrerHost: 'linkedin.com', count: 68 },
+          { referrerHost: 'direct', count: 49 },
+          { referrerHost: 'github.com', count: 19 },
+          { referrerHost: 'dev.to', count: 12 },
+        ],
+        deviceBreakdown: { desktop: 112, mobile: 36 },
+        viewModeBreakdown: { ai: 116, classic: 32 },
+        recentVisits: [
+          { path: '/', referrerHost: 'linkedin.com', viewMode: 'ai', deviceType: 'desktop', createdAt: new Date(Date.now() - 1000 * 60 * 8).toISOString() },
+          { path: '/demos', referrerHost: 'github.com', viewMode: 'classic', deviceType: 'desktop', createdAt: new Date(Date.now() - 1000 * 60 * 24).toISOString() },
+        ],
+      };
+    }
+    try {
+      return await fetchJson<SiteVisitSummary>(`${API_BASE}/analytics/summary?days=${days}`);
+    } catch {
+      return null;
     }
   },
 
