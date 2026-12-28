@@ -27,7 +27,7 @@
           {{ profile().name }}
         </h1>
         <p class="landing-role">
-          {{ profile().title }}
+          {{ displayRole() }}
         </p>
 
         <nav class="page-profile-links" aria-label="Direct profile links">
@@ -214,12 +214,9 @@
     }
 
     @if (isGenerating()) {
-      <!-- Minimal Composing State -->
+      <!-- Funky Skill-Aware Animated Vector SVG Loader -->
       <section class="ai-thinking-card card" aria-label="Composing dynamic UI">
-        <div class="thinking-header">
-          <span class="thinking-pulse" aria-hidden="true"></span>
-          <strong>Composing tailored portfolio view…</strong>
-        </div>
+        <app-skill-loader-svg [query]="activeQueryText() || draftQuery()"></app-skill-loader-svg>
       </section>
     } @else if (layout(); as activeLayout) {
       @if (recentQueries().length > 1) {

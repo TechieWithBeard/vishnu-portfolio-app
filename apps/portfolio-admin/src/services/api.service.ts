@@ -621,4 +621,106 @@ export const AdminApi = {
       return [];
     }
   },
+
+  // AI Writing & Autocomplete Assistants
+  aiAutocompleteSkills: async (params: {
+    categoryLabel: string;
+    existingSkills: string[];
+    query?: string;
+  }): Promise<{ suggestions: string[]; provider: string }> => {
+    if (isDemoMode()) {
+      const catalog = [
+        'Angular 22', 'React 19', 'Next.js', 'TypeScript', 'Nx Monorepos',
+        'Native Federation', 'Design Systems', 'Signals & RxJS', 'Tailwind CSS',
+        'LangGraph', 'LangChain', 'RAG Pipelines', 'WebMCP', 'Vercel AI SDK',
+        'Playwright', 'Cypress', 'Jest', 'Vitest', 'WCAG 2.2 AA',
+        'NestJS', 'Supabase PostgreSQL', 'Docker', 'GitHub Actions', 'Azure Artifacts',
+      ];
+      const existing = new Set(params.existingSkills.map((s) => s.toLowerCase()));
+      const q = (params.query || '').trim().toLowerCase();
+      const suggestions = catalog
+        .filter((s) => !existing.has(s.toLowerCase()) && (!q || s.toLowerCase().includes(q)))
+        .slice(0, 6);
+      return { suggestions, provider: 'Sandbox Autocomplete' };
+    }
+    return fetchJson<{ suggestions: string[]; provider: string }>(
+      `${API_BASE}/admin/ai-assist`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'autocomplete_skills',
+          ...params,
+        }),
+      },
+    );
+  },
+
+  aiPolishSummary: async (params: {
+    text: string;
+    title?: string;
+    name?: string;
+  }): Promise<{ polishedText: string; provider: string }> => {
+    if (isDemoMode()) {
+      const cleaned = params.text
+        .replace(/\s+/g, ' ')
+        .replace(/\bi am\b/gi, 'Seasoned')
+        .replace(/\bpassionate about\b/gi, 'focused on')
+        .trim();
+      const cap = cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : '';
+      return {
+        polishedText: cap && !/[.!?]$/.test(cap) ? `${cap}.` : cap,
+        provider: 'Sandbox Editor',
+      };
+    }
+    return fetchJson<{ polishedText: string; provider: string }>(
+      `${API_BASE}/admin/ai-assist`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'polish_summary',
+          ...params,
+        }),
+      },
+    );
+  },
+
+  aiPolishExperience: async (params: {
+    highlights: string[];
+    role?: string;
+    company?: string;
+    tech?: string[];
+  }): Promise<{
+    polishedHighlights: string[];
+    suggestedTech?: string[];
+    provider: string;
+  }> => {
+    if (isDemoMode()) {
+      const polishedHighlights = params.highlights.map((h) => {
+        let c = h.replace(/^[-*•]+\s*/, '').replace(/\s+/g, ' ').trim();
+        c = c
+          .replace(/^worked on\b/i, 'Engineered')
+          .replace(/^helped (?:to |with )?/i, 'Collaborated to deliver ')
+          .replace(/^responsible for\b/i, 'Owned');
+        if (!c) return h;
+        c = c.charAt(0).toUpperCase() + c.slice(1);
+        return /[.!?]$/.test(c) ? c : `${c}.`;
+      });
+      return {
+        polishedHighlights,
+        suggestedTech: [],
+        provider: 'Sandbox Editor',
+      };
+    }
+    return fetchJson<{
+      polishedHighlights: string[];
+      suggestedTech?: string[];
+      provider: string;
+    }>(`${API_BASE}/admin/ai-assist`, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'polish_experience',
+        ...params,
+      }),
+    });
+  },
 };

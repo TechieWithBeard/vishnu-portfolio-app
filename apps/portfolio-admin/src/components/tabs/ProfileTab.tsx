@@ -10,6 +10,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onShowToast }) => {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [polishingSummary, setPolishingSummary] = useState(false);
+  const [previousSummary, setPreviousSummary] = useState<string | null>(null);
 
   useEffect(() => {
     loadProfile();
@@ -25,6 +27,32 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onShowToast }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePolishSummary = async () => {
+    if (!profile || !profile.summary.trim() || polishingSummary) return;
+    try {
+      setPolishingSummary(true);
+      const original = profile.summary;
+      const res = await AdminApi.aiPolishSummary({
+        text: original,
+        title: profile.title,
+        name: profile.name,
+      });
+      setPreviousSummary(original);
+      setProfile({ ...profile, summary: res.polishedText });
+      onShowToast('success', `Summary polished (${res.provider}) — click Undo to revert.`);
+    } catch (err: any) {
+      onShowToast('error', `AI polish failed: ${err.message}`);
+    } finally {
+      setPolishingSummary(false);
+    }
+  };
+
+  const handleUndoSummary = () => {
+    if (!profile || previousSummary === null) return;
+    setProfile({ ...profile, summary: previousSummary });
+    setPreviousSummary(null);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -116,7 +144,30 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ onShowToast }) => {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Executive Bio / Summary</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>Executive Bio / Summary</label>
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                {previousSummary !== null && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleUndoSummary}
+                    style={{ fontSize: '0.75rem', padding: '0.2rem 0.55rem' }}
+                  >
+                    ↺ Undo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handlePolishSummary}
+                  disabled={polishingSummary || !profile.summary.trim()}
+                  style={{ fontSize: '0.75rem', padding: '0.2rem 0.65rem', borderColor: 'rgba(56, 189, 248, 0.4)', color: '#38bdf8' }}
+                >
+                  {polishingSummary ? '✨ Polishing...' : '✨ AI Polish Summary'}
+                </button>
+              </div>
+            </div>
             <textarea
               className="form-textarea"
               style={{ minHeight: '120px' }}

@@ -10,6 +10,41 @@
   width: 100%;
 }
 
+.minimal-ai-footer {
+  border-top: 1px solid var(--color-border);
+  padding: 0.75rem 1.25rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.minimal-ai-footer-inner {
+  width: min(1100px, 100%);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.minimal-footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.1rem;
+}
+
+.minimal-footer-links a {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.minimal-footer-links a:hover {
+  color: var(--color-accent);
+}
+
 /* Floating Cyberpunk AI Cockpit Button */
 .floating-ai-cockpit-btn {
   position: fixed;

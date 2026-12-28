@@ -12,6 +12,7 @@ import { DynamicUiService } from '../../services/dynamic-ui.service';
 import { PortfolioViewModeService } from '../../services/portfolio-view-mode.service';
 import { CompatibilityChartBlockComponent } from './compatibility-chart-block.component';
 import { DynamicSectionsBlockComponent } from './dynamic-sections-block.component';
+import { SkillLoaderSvgComponent } from './skill-loader-svg.component';
 
 interface QuickPreset {
   icon: string;
@@ -23,7 +24,7 @@ interface QuickPreset {
 @Component({
   selector: 'app-dynamic-portfolio-canvas',
   standalone: true,
-  imports: [CompatibilityChartBlockComponent, DynamicSectionsBlockComponent],
+  imports: [CompatibilityChartBlockComponent, DynamicSectionsBlockComponent, SkillLoaderSvgComponent],
   templateUrl: './dynamic-portfolio-canvas.component.html',
   styleUrls: ['./dynamic-portfolio-canvas.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +38,13 @@ export class DynamicPortfolioCanvasComponent {
   @ViewChild('editTextarea') private editTextarea?: ElementRef<HTMLTextAreaElement>;
 
   protected readonly profile = this.apiService.profile;
+  protected readonly displayRole = computed(() => {
+    const raw = (this.profile().title || '').trim();
+    if (!raw || /^(senior\s+)?frontend\s+engineer$/i.test(raw)) {
+      return 'Frontend Architect • Enterprise UI & AI Systems';
+    }
+    return raw;
+  });
   protected readonly layout = this.dynamicUi.layout;
   protected readonly isGenerating = this.dynamicUi.isGenerating;
   protected readonly recentQueries = this.dynamicUi.recentQueries;
