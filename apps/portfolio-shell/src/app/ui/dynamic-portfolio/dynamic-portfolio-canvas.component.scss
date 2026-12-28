@@ -1,18 +1,19 @@
 :host { display: block; }
 
 .dynamic-shell { padding-block: var(--space-4) var(--space-12); }
+.dynamic-shell:not(.has-results) { padding-block: 0; }
 
 .landing-stage {
   position: relative;
-  min-block-size: calc(100dvb - 152px);
+  min-block-size: calc(100dvb - 136px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
   max-inline-size: 700px;
   margin-inline: auto;
-  padding-block: var(--space-4);
+  padding-block: var(--space-3);
 }
 
 .landing-intro {
