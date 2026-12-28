@@ -45,6 +45,23 @@
   color: var(--color-accent);
 }
 
+@media (max-width: 640px) {
+  .minimal-ai-footer {
+    padding: 0.65rem 1rem;
+    font-size: 0.7rem;
+  }
+  .minimal-ai-footer-inner {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 0.4rem;
+  }
+  .minimal-footer-links {
+    justify-content: center;
+    gap: 0.55rem 0.9rem;
+  }
+}
+
 /* Floating Cyberpunk AI Cockpit Button */
 .floating-ai-cockpit-btn {
   position: fixed;
