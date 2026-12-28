@@ -9,6 +9,7 @@ import { SkillsController } from './controllers/skills.controller';
 import { SeedController, HealthController } from './controllers/seed.controller';
 import { ArcadeController } from './controllers/arcade.controller';
 import { AdminAiController } from './controllers/admin-ai.controller';
+import { AnalyticsController } from './controllers/analytics.controller';
 
 import { McpModule } from './mcp/mcp.module';
 
@@ -25,6 +26,7 @@ import { McpModule } from './mcp/mcp.module';
     SeedController,
     ArcadeController,
     AdminAiController,
+    AnalyticsController,
   ],
   providers: [SupabaseService],
   exports: [SupabaseService],

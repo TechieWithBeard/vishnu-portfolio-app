@@ -9,6 +9,7 @@ import { PortfolioChatWrapperComponent } from './ui/portfolio-chat-wrapper.compo
 import { CloudBootHudComponent } from './ui/cloud-boot-hud/cloud-boot-hud.component';
 import { PortfolioApiService } from './services/portfolio-api.service';
 import { PortfolioViewModeService } from './services/portfolio-view-mode.service';
+import { APP_CONFIG } from './core/config/app-config.token';
 
 @Component({
   imports: [
@@ -26,10 +27,12 @@ export class App implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly apiService = inject(PortfolioApiService);
   private readonly viewModeService = inject(PortfolioViewModeService);
+  private readonly appConfig = inject(APP_CONFIG);
 
   readonly isChatOpen = signal(false);
   readonly currentYear = new Date().getFullYear();
   private readonly currentUrl = signal<string>(this.router.url || '/');
+  private lastTrackedPath = '';
 
   readonly isMinimalAiView = computed(() => {
     const clean = this.currentUrl().split('?')[0].split('#')[0];
@@ -62,11 +65,36 @@ export class App implements OnInit, OnDestroy {
             this.isChatOpen.set(false);
           }
           this.apiService.fetchForRoute(url);
+          this.trackPageVisit(url);
           setTimeout(() => this.updateLift(), 100);
         });
 
+      this.trackPageVisit(this.router.url || '/');
       this.updateLift();
     }
+  }
+
+  private trackPageVisit(rawUrl: string): void {
+    if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
+    const cleanPath = (rawUrl || '/').split('?')[0].split('#')[0] || '/';
+    if (cleanPath.startsWith('/admin-studio') || cleanPath === this.lastTrackedPath) {
+      return;
+    }
+    this.lastTrackedPath = cleanPath;
+
+    const apiBase = (this.appConfig?.apiUrl || '').replace(/\/$/, '');
+    if (!apiBase) return;
+
+    void fetch(`${apiBase}/analytics/visit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        path: cleanPath,
+        referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
+        viewMode: this.viewModeService.mode(),
+      }),
+    }).catch(() => undefined);
   }
 
   ngOnDestroy(): void {

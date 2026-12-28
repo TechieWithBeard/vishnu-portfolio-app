@@ -8,6 +8,8 @@ import {
   DemoItem,
   SkillCategoryItem,
   AgentQueryLog,
+  SiteVisitEntry,
+  SiteVisitSummary,
 } from '../types/portfolio.types';
 import {
   initialProfile,
@@ -33,6 +35,7 @@ export class SupabaseService implements OnModuleInit {
   private skillsStore: SkillCategoryItem[] = [...initialSkills];
   private arcadeHighScoreStore = 240;
   private queryLogsStore: AgentQueryLog[] = [];
+  private siteVisitsStore: SiteVisitEntry[] = [];
 
   onModuleInit() {
     const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -1257,5 +1260,133 @@ export class SupabaseService implements OnModuleInit {
       }
     }
     return this.queryLogsStore.slice(0, limit);
+  }
+
+  // ==============================================================================
+  // Privacy-First Site Visits Analytics
+  // ==============================================================================
+  public async logSiteVisit(visit: Omit<SiteVisitEntry, 'id' | 'createdAt'>): Promise<void> {
+    const entry: SiteVisitEntry = {
+      ...visit,
+      id: `v-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.siteVisitsStore.unshift(entry);
+    if (this.siteVisitsStore.length > 2000) {
+      this.siteVisitsStore.pop();
+    }
+
+    if (this.client) {
+      try {
+        await this.client.from('site_visits').insert({
+          path: entry.path,
+          referrer_host: entry.referrerHost,
+          view_mode: entry.viewMode,
+          device_type: entry.deviceType,
+          visitor_hash: entry.visitorHash,
+        });
+      } catch (err: any) {
+        this.logger.warn(`Supabase logSiteVisit notice: ${err.message}. Retained in local store.`);
+      }
+    }
+  }
+
+  public async getSiteVisitSummary(days = 30): Promise<SiteVisitSummary> {
+    const clampedDays = Math.min(90, Math.max(1, days));
+    const sinceIso = new Date(Date.now() - clampedDays * 86400 * 1000).toISOString();
+    let rows: SiteVisitEntry[] = this.siteVisitsStore.filter(
+      (v) => !v.createdAt || v.createdAt >= sinceIso,
+    );
+
+    if (this.client) {
+      try {
+        const { data, error } = await this.client
+          .from('site_visits')
+          .select('id, path, referrer_host, view_mode, device_type, visitor_hash, created_at')
+          .gte('created_at', sinceIso)
+          .order('created_at', { ascending: false })
+          .limit(2000);
+
+        if (data && !error) {
+          rows = data.map((r: any) => ({
+            id: r.id,
+            path: r.path || '/',
+            referrerHost: r.referrer_host || 'direct',
+            viewMode: r.view_mode === 'classic' ? 'classic' : 'ai',
+            deviceType: r.device_type === 'mobile' ? 'mobile' : 'desktop',
+            visitorHash: r.visitor_hash || 'anon',
+            createdAt: r.created_at,
+          }));
+        }
+      } catch (err: any) {
+        this.logger.warn(`Supabase getSiteVisitSummary notice: ${err.message}. Serving local buffer.`);
+      }
+    }
+
+    const todayPrefix = new Date().toISOString().slice(0, 10);
+    const sevenDaysAgoIso = new Date(Date.now() - 7 * 86400 * 1000).toISOString();
+
+    const uniqueAll = new Set<string>();
+    const uniqueToday = new Set<string>();
+    const pageCounts = new Map<string, number>();
+    const refCounts = new Map<string, number>();
+
+    let visitsToday = 0;
+    let visitsLast7Days = 0;
+    let desktop = 0;
+    let mobile = 0;
+    let ai = 0;
+    let classic = 0;
+
+    for (const row of rows) {
+      uniqueAll.add(row.visitorHash);
+      if (row.createdAt?.startsWith(todayPrefix)) {
+        visitsToday += 1;
+        uniqueToday.add(row.visitorHash);
+      }
+      if (!row.createdAt || row.createdAt >= sevenDaysAgoIso) {
+        visitsLast7Days += 1;
+      }
+
+      pageCounts.set(row.path, (pageCounts.get(row.path) || 0) + 1);
+      refCounts.set(row.referrerHost, (refCounts.get(row.referrerHost) || 0) + 1);
+
+      if (row.deviceType === 'mobile') mobile += 1;
+      else desktop += 1;
+
+      if (row.viewMode === 'classic') classic += 1;
+      else ai += 1;
+    }
+
+    const topPages = Array.from(pageCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([path, count]) => ({ path, count }));
+
+    const topReferrers = Array.from(refCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([referrerHost, count]) => ({ referrerHost, count }));
+
+    return {
+      days: clampedDays,
+      totalVisits: rows.length,
+      uniqueVisitors: uniqueAll.size,
+      visitsToday,
+      uniqueToday: uniqueToday.size,
+      visitsLast7Days,
+      topPages,
+      topReferrers,
+      deviceBreakdown: { desktop, mobile },
+      viewModeBreakdown: { ai, classic },
+      recentVisits: rows.slice(0, 12).map((r) => ({
+        path: r.path,
+        referrerHost: r.referrerHost,
+        viewMode: r.viewMode,
+        deviceType: r.deviceType,
+        createdAt: r.createdAt || new Date().toISOString(),
+      })),
+    };
   }
 }
