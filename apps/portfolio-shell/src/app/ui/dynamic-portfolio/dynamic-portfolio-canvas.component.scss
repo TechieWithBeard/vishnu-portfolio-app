@@ -265,8 +265,29 @@
 .followup-title { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); margin-block-end: 0; }
 
 @media (max-width: 640px) {
-  .landing-stage { min-block-size: calc(100dvb - 90px); padding-block: var(--space-3); }
-  .landing-portrait { inline-size: 84px; block-size: 84px; }
+  .landing-stage {
+    min-block-size: calc(100dvb - 146px);
+    gap: var(--space-4);
+    padding-block: var(--space-2);
+  }
+  .landing-portrait { inline-size: 72px; block-size: 72px; margin-block-end: var(--space-1); }
+  .landing-title { font-size: 1.65rem; }
+  .landing-role { font-size: 0.82rem; }
+  .input-shell { padding: 0.85rem 1rem; border-radius: var(--radius-lg); }
+  .input-shell textarea { min-block-size: 44px; font-size: 0.95rem; }
+  .input-footer { padding-block-start: var(--space-2); margin-block-start: var(--space-1); }
+  .helper-hint { display: none; }
+  .generate-btn { min-block-size: 36px; padding-inline: 1rem; font-size: 0.84rem; }
+  .preset-group {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin-block-start: var(--space-3);
+    padding-block-end: 2px;
+  }
+  .preset-group::-webkit-scrollbar { display: none; }
   .query-quote-card { padding: var(--space-3) var(--space-4); }
 }
 

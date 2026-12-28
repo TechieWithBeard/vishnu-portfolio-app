@@ -1164,6 +1164,24 @@ iframe {
   background: var(--color-accent-subtle);
 }
 
+@media (max-width: 640px) {
+  .site-header.minimal-ai-header .brand-copy {
+    display: none;
+  }
+  .site-header.minimal-ai-header .view-mode-btn {
+    min-block-size: 2rem;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.75rem;
+  }
+  .preset-chip {
+    flex-shrink: 0;
+    min-block-size: 34px;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+}
+
 .status-badge {
   display: inline-flex;
   padding: 0.2rem 0.6rem;

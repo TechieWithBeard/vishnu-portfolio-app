@@ -8,7 +8,7 @@ import { PortfolioViewModeService } from '../services/portfolio-view-mode.servic
   selector: 'app-header',
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <header class="site-header">
+    <header class="site-header" [class.minimal-ai-header]="isMinimalAiHeader()">
       <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
       <!-- Global Top Loading Progress Bar -->
       @if (loading()) {
