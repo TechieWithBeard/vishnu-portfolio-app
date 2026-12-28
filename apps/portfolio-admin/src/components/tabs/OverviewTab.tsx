@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { HealthResponse, AgentQueryItem } from '../../types/admin.types';
+import { HealthResponse, AgentQueryItem, SiteVisitSummary } from '../../types/admin.types';
 import { AdminApi } from '../../services/api.service';
 
 interface OverviewTabProps {
@@ -14,9 +14,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onSeed,
 }) => {
   const [queries, setQueries] = useState<AgentQueryItem[]>([]);
+  const [traffic, setTraffic] = useState<SiteVisitSummary | null>(null);
 
   useEffect(() => {
     AdminApi.getRecentQueries(6).then(setQueries);
+    AdminApi.getVisitSummary(30).then(setTraffic);
   }, []);
 
   const stats = [
@@ -131,6 +133,95 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </button>
           </div>
         ))}
+      </div>
+
+      {/* Privacy-First Site Traffic & Referrer Analytics */}
+      <div style={{ marginTop: '2rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 600, margin: 0 }}>
+              📈 Site Visits &amp; Traffic (Last 30 Days)
+            </h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: '0.2rem 0 0 0' }}>
+              First-party, cookie-less page visit telemetry stored in Supabase (HMAC-hashed daily visitor IDs).
+            </p>
+          </div>
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => AdminApi.getVisitSummary(30).then(setTraffic)}
+          >
+            🔄 Refresh Traffic
+          </button>
+        </div>
+
+        {!traffic ? (
+          <div className="card" style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-muted)' }}>
+            Unlock Admin Token (🔒) in the header to view live production site traffic.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.85rem' }}>
+              <div className="card" style={{ padding: '1rem' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Visits Today</div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 700, color: '#38bdf8' }}>{traffic.visitsToday}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{traffic.uniqueToday} unique</div>
+              </div>
+              <div className="card" style={{ padding: '1rem' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Last 7 Days</div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)' }}>{traffic.visitsLast7Days}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>page views</div>
+              </div>
+              <div className="card" style={{ padding: '1rem' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Last 30 Days</div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)' }}>{traffic.totalVisits}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{traffic.uniqueVisitors} unique visitors</div>
+              </div>
+              <div className="card" style={{ padding: '1rem' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>View &amp; Device Split</div>
+                <div style={{ fontSize: '0.9rem', fontWeight: 600, marginTop: '0.3rem', color: 'var(--text-primary)' }}>
+                  AI {traffic.viewModeBreakdown.ai} / Classic {traffic.viewModeBreakdown.classic}
+                </div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                  Desktop {traffic.deviceBreakdown.desktop} • Mobile {traffic.deviceBreakdown.mobile}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+              <div className="card" style={{ padding: '1rem' }}>
+                <h3 style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '0.65rem' }}>Top Pages</h3>
+                {traffic.topPages.length === 0 ? (
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No page views recorded yet.</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {traffic.topPages.map((p) => (
+                      <div key={p.path} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                        <span style={{ fontFamily: 'monospace', color: '#e2e8f0' }}>{p.path}</span>
+                        <strong style={{ color: '#38bdf8' }}>{p.count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="card" style={{ padding: '1rem' }}>
+                <h3 style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '0.65rem' }}>Top Referrers</h3>
+                {traffic.topReferrers.length === 0 ? (
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No referrer data yet.</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {traffic.topReferrers.map((r) => (
+                      <div key={r.referrerHost} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
+                        <span style={{ color: '#e2e8f0' }}>{r.referrerHost}</span>
+                        <strong style={{ color: '#34d399' }}>{r.count}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Live Agent Query Telemetry */}

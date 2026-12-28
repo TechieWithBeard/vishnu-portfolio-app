@@ -94,3 +94,33 @@ export interface AgentQueryLog {
   isFreeTier?: boolean;
   createdAt?: string;
 }
+
+export interface SiteVisitEntry {
+  id?: string;
+  path: string;
+  referrerHost: string;
+  viewMode: 'ai' | 'classic';
+  deviceType: 'desktop' | 'mobile';
+  visitorHash: string;
+  createdAt?: string;
+}
+
+export interface SiteVisitSummary {
+  days: number;
+  totalVisits: number;
+  uniqueVisitors: number;
+  visitsToday: number;
+  uniqueToday: number;
+  visitsLast7Days: number;
+  topPages: Array<{ path: string; count: number }>;
+  topReferrers: Array<{ referrerHost: string; count: number }>;
+  deviceBreakdown: { desktop: number; mobile: number };
+  viewModeBreakdown: { ai: number; classic: number };
+  recentVisits: Array<{
+    path: string;
+    referrerHost: string;
+    viewMode: string;
+    deviceType: string;
+    createdAt: string;
+  }>;
+}
