@@ -25,6 +25,9 @@ export const ExperienceTab: React.FC<ExperienceTabProps> = ({
   const [highlightsText, setHighlightsText] = useState('');
   const [techText, setTechText] = useState('');
   const [orderIndex, setOrderIndex] = useState(1);
+  const [polishingHighlights, setPolishingHighlights] = useState(false);
+  const [previousHighlights, setPreviousHighlights] = useState<string | null>(null);
+  const [suggestedTech, setSuggestedTech] = useState<string[]>([]);
 
   useEffect(() => {
     loadExperience();
@@ -51,6 +54,8 @@ export const ExperienceTab: React.FC<ExperienceTabProps> = ({
     setHighlightsText('');
     setTechText('Angular, TypeScript, Nx');
     setOrderIndex(items.length + 1);
+    setPreviousHighlights(null);
+    setSuggestedTech([]);
     setModalOpen(true);
   };
 
@@ -63,7 +68,53 @@ export const ExperienceTab: React.FC<ExperienceTabProps> = ({
     setHighlightsText(item.highlights.join('\n'));
     setTechText(item.tech.join(', '));
     setOrderIndex(item.orderIndex);
+    setPreviousHighlights(null);
+    setSuggestedTech([]);
     setModalOpen(true);
+  };
+
+  const handlePolishHighlights = async () => {
+    const rawLines = highlightsText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (rawLines.length === 0 || polishingHighlights) return;
+
+    try {
+      setPolishingHighlights(true);
+      const currentTech = techText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await AdminApi.aiPolishExperience({
+        highlights: rawLines,
+        role,
+        company,
+        tech: currentTech,
+      });
+      setPreviousHighlights(highlightsText);
+      setHighlightsText(res.polishedHighlights.join('\n'));
+      const existingLower = new Set(currentTech.map((t) => t.toLowerCase()));
+      setSuggestedTech(
+        (res.suggestedTech || []).filter((t) => !existingLower.has(t.toLowerCase())),
+      );
+      onShowToast('success', `Highlights polished (${res.provider}) — click Undo to revert.`);
+    } catch (err: any) {
+      onShowToast('error', `AI polish failed: ${err.message}`);
+    } finally {
+      setPolishingHighlights(false);
+    }
+  };
+
+  const handleAddSuggestedTech = (techName: string) => {
+    const current = techText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!current.some((t) => t.toLowerCase() === techName.toLowerCase())) {
+      setTechText([...current, techName].join(', '));
+    }
+    setSuggestedTech((prev) => prev.filter((t) => t !== techName));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -235,7 +286,33 @@ export const ExperienceTab: React.FC<ExperienceTabProps> = ({
           </div>
 
           <div className="form-group">
-            <label className="form-label">Key Highlights & Quantified Achievements (1 per line)</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>Key Highlights &amp; What I Did (1 per line)</label>
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                {previousHighlights !== null && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setHighlightsText(previousHighlights);
+                      setPreviousHighlights(null);
+                    }}
+                    style={{ fontSize: '0.75rem', padding: '0.2rem 0.55rem' }}
+                  >
+                    ↺ Undo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handlePolishHighlights}
+                  disabled={polishingHighlights || !highlightsText.trim()}
+                  style={{ fontSize: '0.75rem', padding: '0.2rem 0.65rem', borderColor: 'rgba(56, 189, 248, 0.4)', color: '#38bdf8' }}
+                >
+                  {polishingHighlights ? '✨ Polishing...' : '✨ AI Polish Highlights'}
+                </button>
+              </div>
+            </div>
             <textarea
               className="form-textarea"
               style={{ minHeight: '130px' }}
@@ -248,6 +325,27 @@ export const ExperienceTab: React.FC<ExperienceTabProps> = ({
 
           <div className="form-group">
             <label className="form-label">Technologies Used (comma separated)</label>
+            {suggestedTech.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem', marginBottom: '0.5rem' }}>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>AI detected:</span>
+                {suggestedTech.map((tech) => (
+                  <button
+                    key={tech}
+                    type="button"
+                    onClick={() => handleAddSuggestedTech(tech)}
+                    className="tag-badge"
+                    style={{
+                      cursor: 'pointer',
+                      borderColor: 'rgba(56, 189, 248, 0.4)',
+                      color: '#38bdf8',
+                      background: 'rgba(56, 189, 248, 0.1)',
+                    }}
+                  >
+                    + {tech}
+                  </button>
+                ))}
+              </div>
+            )}
             <input
               className="form-input"
               value={techText}

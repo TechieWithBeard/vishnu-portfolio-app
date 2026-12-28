@@ -11,7 +11,7 @@ export const initialProfile: ProfileData = {
   id: 'default',
   name: 'Vishnu Thankappan',
   alias: '@techiewithbeard',
-  title: 'Senior Frontend Engineer',
+  title: 'Frontend Architect & AI Systems Engineer',
   tagline: 'Scalable UI Architecture • AI-Powered Interfaces • Design Systems',
   location: 'Bangalore, India',
   email: 'vishnuthankappan@techiewithbeard.com',

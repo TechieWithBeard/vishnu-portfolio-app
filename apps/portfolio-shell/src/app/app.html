@@ -5,6 +5,19 @@
 
 @if (!isMinimalAiView()) {
   <app-footer></app-footer>
+} @else {
+  <footer class="minimal-ai-footer">
+    <div class="minimal-ai-footer-inner">
+      <span class="minimal-footer-copy">© {{ currentYear }} Vishnu Thankappan &bull; &#64;techiewithbeard</span>
+      <nav class="minimal-footer-links" aria-label="Footer">
+        <a routerLink="/experience">Experience</a>
+        <a routerLink="/demos">Live Demos</a>
+        <a routerLink="/contact">Contact</a>
+        <a href="https://vishnu-portfolio-api.onrender.com/mcp.json" target="_blank" rel="noopener noreferrer">mcp.json ↗</a>
+        <a href="/llms.txt" target="_blank" rel="noopener noreferrer">llms.txt ↗</a>
+      </nav>
+    </div>
+  </footer>
 }
 
 <!-- Cloud Boot Mission Control & Dev Arcade Widget -->

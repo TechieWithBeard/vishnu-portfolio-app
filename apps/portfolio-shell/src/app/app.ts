@@ -28,6 +28,7 @@ export class App implements OnInit, OnDestroy {
   private readonly viewModeService = inject(PortfolioViewModeService);
 
   readonly isChatOpen = signal(false);
+  readonly currentYear = new Date().getFullYear();
   private readonly currentUrl = signal<string>(this.router.url || '/');
 
   readonly isMinimalAiView = computed(() => {
